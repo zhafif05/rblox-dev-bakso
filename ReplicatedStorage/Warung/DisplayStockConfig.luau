@@ -20,9 +20,10 @@ return {
 		Mangkuk = { label = "Mangkuk", initial = 16, capacity = 31, low = 4, pack = 5, reserve = 15 },
 	},
 	MeatPacks = 12,
+	MeatLimit = 2, -- One sealed packet in each hand.
 	-- Offset dunia dalam stud dari pusat model. Penanda berada di sisi kerja.
 	Points = {
-		Daging = { "Freezer", Vector3.new(1.7, 1.4, 0), "Ambil daging", "Freezer" },
+		Daging = { "Freezer", Vector3.new(1.7, 1.4, 0), "Buka freezer", "Freezer daging" },
 		Tahu = { "Fridge", Vector3.new(0, 0, 1.8), "Ambil paket tahu", "Kulkas" },
 		GorenganMekar = { "Ingredients", Vector3.new(1.3, 0, 1.7), "Ambil gorengan", "Rak bahan" },
 		Soun = { "Pantry", Vector3.new(-1.3, 0, 0), "Ambil soun", "Rak kering" },

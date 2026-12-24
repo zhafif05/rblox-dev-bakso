@@ -11,12 +11,12 @@ function Inventory.new(config)
 	return self
 end
 
-function Inventory:take(key)
+function Inventory:take(key,fresh)
 	if key == "Daging" then
-		if #self.returns > 0 then return table.remove(self.returns) end
+		if not fresh and #self.returns > 0 then return table.remove(self.returns) end
 		if self.meat < 1 then return nil, "Daging habis" end
 		self.meat -= 1
-		return { key = key, count = self.config.Batch }
+		return { key = key, count = self.config.Batch, packs = 1 }
 	end
 	local bin, item = self.bins[key], self.config.Items[key]
 	if key == "Urat" or not bin then return nil, "Bahan tidak tersedia" end
@@ -28,7 +28,7 @@ end
 
 function Inventory:putBack(carry)
 	if carry.key == "Daging" then
-		self.meat += 1
+		self.meat += carry.packs or 1
 	elseif carry.key == "Adonan" or carry.key == "Mentah" or carry.key == "Urat" then
 		-- Recover unfinished batches at their actual stage, never as fresh meat.
 		table.insert(self.returns, carry)
@@ -40,6 +40,14 @@ end
 function Inventory:deposit(carry)
 	local bin, item = self.bins[carry.key], self.config.Items[carry.key]
 	if not bin then return false, "Selesaikan proses pentol dulu" end
+	-- A double batch can be deposited one complete packet at a time.
+	local room=item.capacity-bin.ready-bin.used
+	if carry.key=="Urat" and (carry.packs or 1)>1 and room<carry.count and room>=self.config.Batch then
+		bin.ready+=self.config.Batch
+		carry.count-=self.config.Batch
+		carry.packs-=1
+		return true,`Pentol +{self.config.Batch} • sisa {carry.count} dibawa`,true
+	end
 	if bin.ready + bin.used + carry.count > item.capacity then
 		return false, "Baki penuh • kembalikan dengan F"
 	end

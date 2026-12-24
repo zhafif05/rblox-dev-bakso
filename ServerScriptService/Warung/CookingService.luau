@@ -35,26 +35,51 @@ function Cooking:complete(player, job, now)
 	return true
 end
 
-function Cooking:interact(player, station, now)
+function Cooking:takeMeat(player)
+	local carry=self.hands[player]
+	if self.busy[player] or self.orders.active[player] or
+		(carry and (carry.key~="Daging" or carry.packs>=self.inventory.config.MeatLimit)) then return false end
+	local pack=self.inventory:take("Daging",true)
+	if not pack then return false end
+	if carry then
+		carry.count+=pack.count
+		carry.packs+=1
+	else
+		self.hands[player]=pack
+	end
+	return true
+end
+
+function Cooking:returnMeat(player)
+	local carry=self.hands[player]
+	if self.busy[player] or not carry or carry.key~="Daging" then return false end
+	self.inventory:putBack({key="Daging",packs=1})
+	carry.packs-=1
+	carry.count-=self.inventory.config.Batch
+	if carry.packs==0 then self.hands[player]=nil end
+	return true
+end
+
+function Cooking:interact(player, station, now, pickupTicket)
 	if station == "Cancel" then return self:cancel(player) end
 	if self.busy[player] then return false, "Proses masih berlangsung" end
 	local carry = self.hands[player]
 	local order = self.orders.active[player]
 	if station == "Display" then
 		if not carry then return self.orders:step(player) end
-		local ok, msg = self.inventory:deposit(carry)
-		if ok then self.hands[player] = nil end
+		local ok, msg, partial = self.inventory:deposit(carry)
+		if ok and not partial then self.hands[player] = nil end
 		return ok, msg
 	elseif station == "Register" then
 		return self.orders:printTicket()
 	elseif station == "Pickup" then
-		return self.orders:finish(player, false)
+		return self.orders:finish(player, false, pickupTicket)
 	end
 	local process = self.inventory.config.Process[station]
 	if process then
 		if not carry or carry.key ~= process.from then return false, "Bahan belum sesuai" end
 		if self.locks[station] then return false, "Stasiun sedang dipakai" end
-		local job = { station = station, batch = carry, to = process.to, deadline = now + process.seconds }
+		local job = { station = station, batch = carry, to = process.to, deadline = now + process.seconds*(carry.packs or 1) }
 		self.busy[player] = job
 		self.locks[station] = player
 		return true, process.label, job
